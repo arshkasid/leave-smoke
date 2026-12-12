@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sos"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_sos"
+        android:shortcutShortLabel="@string/shortcut_sos">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.leavesmoke.app"
+            android:targetClass="com.leavesmoke.app.MainActivity">
+            <extra android:name="route" android:value="sos" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="journal"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_journal"
+        android:shortcutShortLabel="@string/shortcut_journal">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.leavesmoke.app"
+            android:targetClass="com.leavesmoke.app.MainActivity">
+            <extra android:name="route" android:value="journal/edit?entryId=-1&amp;cravingId=-1&amp;slipId=-1&amp;prompt=" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Leave Smoke</string>
+    <string name="widget_label">Smoke-free progress</string>
+    <string name="widget_description">Days smoke-free and money saved</string>
+    <string name="shortcut_sos">SOS craving</string>
+    <string name="shortcut_journal">New journal entry</string>
+</resources>
