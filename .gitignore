@@ -11,3 +11,6 @@ build/
 !releases/
 keystore.properties
 *.jks
+node_modules/
+firebase-debug.log
+firestore-debug.log

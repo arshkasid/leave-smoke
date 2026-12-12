@@ -79,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.leavesmoke.app.buddy.BuddySosToolCard
 import com.leavesmoke.app.domain.Triggers
 import com.leavesmoke.app.ui.components.AppScaffold
 import com.leavesmoke.app.ui.components.appViewModel
@@ -168,6 +169,7 @@ fun SosScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                             onReasons = { vm.useTool("remind_why", SosStep.REASONS) },
                             onTips = { vm.useTool("tips", SosStep.TIPS) },
                             onTextFriend = ::textFriend,
+                            onOpenBuddies = { onNavigate(Routes.BUDDIES) },
                             onDone = { vm.go(SosStep.FINISH) },
                         )
                         SosStep.BREATHING -> ToolWrapper(onTools = { vm.go(SosStep.TOOLS) }, onDone = { vm.go(SosStep.FINISH) }) {
@@ -343,6 +345,7 @@ private fun ToolsStep(
     onReasons: () -> Unit,
     onTips: () -> Unit,
     onTextFriend: () -> Unit,
+    onOpenBuddies: () -> Unit,
     onDone: () -> Unit,
 ) {
     Text("Pick something to do while the wave passes. You can try more than one.", style = MaterialTheme.typography.bodyLarge)
@@ -351,6 +354,7 @@ private fun ToolsStep(
     ToolCard(Icons.Filled.Favorite, "Remind me why", "Your reason, money saved and what's next for your body", Ember, onReasons)
     ToolCard(Icons.Filled.LocalDrink, "Water, walk, delay", "Simple things that take the edge off", Leaf, onTips)
     ToolCard(Icons.Filled.Sms, "Text a friend", "Send \"$FRIEND_MESSAGE\"", Sky, onTextFriend)
+    BuddySosToolCard(onOpenBuddies = onOpenBuddies)
     PrimaryWideButton(text = "I'm done, check in", onClick = onDone)
 }
 

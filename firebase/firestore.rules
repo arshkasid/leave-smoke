@@ -1,0 +1,240 @@
+rules_version = '2';
+
+// Leave Smoke "Buddies" security rules (Firebase Spark plan: Auth + Firestore only, no Cloud Functions).
+//
+// Data model
+//   profiles/{uid}                    opt-in summary: displayName, emoji, quitDate, streakStartAt,
+//                                     lastMilestoneId, sharing{streak, milestones, slips, sos}, updatedAt
+//   users/{uid}                       private to the owner: blocked[], activeInvite
+//   invites/{code}                    ownerUid, ownerName, ownerBuddyCount, expiresAt, createdAt
+//   buddyships/{pairId}               members[a, b] (sorted), createdAt, inviteCode
+//     events/{id}                     type, fromUid, createdAt, text?, emoji?
+//     reflections/{weekId}            prompt, answers{uid: text}, updatedAt
+//   reports/{id}                      create-only: reporterUid, reportedUid, reason, createdAt
+//
+// pairId is the two uids sorted with plain string comparison and joined with "_".
+// Firebase Auth uids never contain "_", so the pair id can be split back into its two uids.
+//
+// Known limitations (no server code on the Spark plan):
+//   * The 10-buddy limit is enforced by the clients: the invite carries the owner's buddy count when
+//     it was created, each person has one active invite at a time, and the joiner checks their own
+//     count before joining. Rules cannot count documents.
+//   * Weekly reflection answers are hidden in the app until you have answered yourself. That is a UI
+//     rule only: a buddy's answer is readable by both members of the buddyship as soon as it is written.
+//     It is NOT cryptographically enforced.
+//   * Expired invites that nobody redeemed stay in the database until the owner makes a new code
+//     (which deletes the old one) or deletes their account. They cannot be redeemed after expiresAt.
+//     Optionally add a TTL policy on invites.expiresAt in the console to clean them up.
+//   * Reports are write-only for clients; review them in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------ Helpers
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    // Same as BuddyLogic.pairId on the client.
+    function pairIdOf(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    function shipPath(pairId) {
+      return /databases/$(database)/documents/buddyships/$(pairId);
+    }
+
+    // One document read. Fails (denies) if the buddyship does not exist.
+    function isMember(pairId) {
+      return signedIn() && me() in get(shipPath(pairId)).data.members;
+    }
+
+    function isBuddyOf(uid) {
+      return signedIn() && me() != uid && exists(shipPath(pairIdOf(me(), uid)));
+    }
+
+    // True if `owner` has blocked `other`.
+    function blockedBy(owner, other) {
+      let p = /databases/$(database)/documents/users/$(owner);
+      return exists(p) && other in get(p).data.get('blocked', []);
+    }
+
+    function optString(d, key, maxLen) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= maxLen);
+    }
+
+    function optTimestamp(d, key) {
+      return !(key in d) || d[key] == null || d[key] is timestamp;
+    }
+
+    function isCode(code) {
+      // Same alphabet as BuddyLogic.CODE_ALPHABET: no 0, 1, I, L or O.
+      return code is string && code.matches('^[A-HJKMNP-Z2-9]{6}$');
+    }
+
+    // ------------------------------------------------------------------ Profiles
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['displayName', 'emoji', 'quitDate', 'streakStartAt', 'lastMilestoneId', 'sharing', 'updatedAt'])
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 40
+        && d.emoji is string && d.emoji.size() >= 1 && d.emoji.size() <= 16
+        && optTimestamp(d, 'quitDate')
+        && optTimestamp(d, 'streakStartAt')
+        && optString(d, 'lastMilestoneId', 16)
+        && d.sharing is map
+        && d.sharing.keys().hasOnly(['streak', 'milestones', 'slips', 'sos'])
+        && d.sharing.values().hasOnly([true, false])
+        && d.updatedAt == request.time;
+    }
+
+    match /profiles/{uid} {
+      // Readable by yourself and by your buddies only. No listing, so no public search.
+      allow get: if signedIn() && (me() == uid || isBuddyOf(uid));
+      allow list: if false;
+      allow create, update: if signedIn() && me() == uid && validProfile(request.resource.data);
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // ------------------------------------------------------------------ Private per-user data
+
+    match /users/{uid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['blocked', 'activeInvite'])
+        && (!('blocked' in request.resource.data)
+            || (request.resource.data.blocked is list && request.resource.data.blocked.size() <= 500))
+        && optString(request.resource.data, 'activeInvite', 6);
+    }
+
+    // ------------------------------------------------------------------ Invites
+
+    match /invites/{code} {
+      // Anyone signed in can look up an exact code, but nobody can list codes.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && isCode(code)
+        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerName', 'ownerBuddyCount', 'expiresAt', 'createdAt'])
+        && request.resource.data.ownerUid == me()
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() >= 1 && request.resource.data.ownerName.size() <= 40
+        && request.resource.data.ownerBuddyCount is int
+        && request.resource.data.ownerBuddyCount >= 0 && request.resource.data.ownerBuddyCount < 10
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(3, 'd')
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      // The owner can withdraw it; the joiner deletes it in the same transaction that creates the
+      // buddyship (existsAfter sees the buddyship written in that transaction).
+      allow delete: if signedIn() && (
+        resource.data.ownerUid == me()
+        || existsAfter(shipPath(pairIdOf(resource.data.ownerUid, me())))
+      );
+    }
+
+    // ------------------------------------------------------------------ Buddyships
+
+    function validNewBuddyship(pairId, d) {
+      let other = d.members[0] == me() ? d.members[1] : d.members[0];
+      let invitePath = /databases/$(database)/documents/invites/$(d.inviteCode);
+      return d.keys().hasOnly(['members', 'createdAt', 'inviteCode'])
+        && d.members is list && d.members.size() == 2
+        && me() in d.members
+        && other != me()
+        && d.members[0] < d.members[1]
+        && pairId == d.members[0] + '_' + d.members[1]
+        && d.createdAt == request.time
+        && isCode(d.inviteCode)
+        // The creator must be redeeming a real, unexpired invite from the other member...
+        && exists(invitePath)
+        && get(invitePath).data.ownerUid == other
+        && get(invitePath).data.expiresAt > request.time
+        // ...and consume it in the same transaction, so each code works once.
+        && !existsAfter(invitePath)
+        // Nobody can rejoin someone who blocked them (or whom they blocked).
+        && !blockedBy(other, me())
+        && !blockedBy(me(), other);
+    }
+
+    match /buddyships/{pairId} {
+      // A get of a pair that does not exist yet is allowed for the two people in the pair id,
+      // so the join transaction can check "already buddies".
+      allow get: if signedIn() && (
+        resource == null ? me() in pairId.split('_') : me() in resource.data.members
+      );
+      allow list: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn() && validNewBuddyship(pairId, request.resource.data);
+      allow update: if false;
+      // Either member can end the buddyship (remove, block or account deletion).
+      allow delete: if signedIn() && me() in resource.data.members;
+
+      // ---------------------------------------------------------------- Feed events
+
+      function validEvent(d) {
+        return d.keys().hasOnly(['type', 'fromUid', 'createdAt', 'text', 'emoji'])
+          && d.keys().hasAll(['type', 'fromUid', 'createdAt'])
+          && d.type in ['milestone', 'sos', 'cheer', 'slip', 'checkin', 'message']
+          && d.fromUid == me()
+          && d.createdAt == request.time
+          && (!('text' in d) || (d.text is string && d.text.size() >= 1 && d.text.size() <= 280))
+          && (!('emoji' in d) || (d.emoji is string && d.emoji.size() >= 1 && d.emoji.size() <= 16));
+      }
+
+      match /events/{eventId} {
+        allow read: if isMember(pairId);
+        allow create: if isMember(pairId) && validEvent(request.resource.data);
+        allow update: if false;
+        // Members clear the feed when the buddyship ends.
+        allow delete: if isMember(pairId);
+      }
+
+      // ---------------------------------------------------------------- Weekly reflections
+
+      function validReflection(d) {
+        return d.keys().hasOnly(['prompt', 'answers', 'updatedAt'])
+          && d.prompt is string && d.prompt.size() >= 1 && d.prompt.size() <= 300
+          && d.answers is map
+          && d.answers.keys().hasOnly(pairId.split('_'))
+          && (!(me() in d.answers) || (d.answers[me()] is string && d.answers[me()].size() <= 1000))
+          && d.updatedAt == request.time;
+      }
+
+      match /reflections/{weekId} {
+        // Note: both answers are readable by both members. Hiding the buddy's answer until you have
+        // answered is done in the app only (not cryptographically enforced).
+        allow read: if isMember(pairId);
+        allow create: if isMember(pairId)
+          && weekId.matches('^[0-9]{4}-W[0-9]{2}$')
+          && validReflection(request.resource.data)
+          && request.resource.data.answers.keys().hasOnly([me()]);
+        // You can only write your own answer and cannot change the prompt.
+        allow update: if isMember(pairId)
+          && validReflection(request.resource.data)
+          && request.resource.data.prompt == resource.data.prompt
+          && request.resource.data.answers.diff(resource.data.answers).affectedKeys().hasOnly([me()]);
+        allow delete: if isMember(pairId);
+      }
+    }
+
+    // ------------------------------------------------------------------ Reports
+
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterUid', 'reportedUid', 'reason', 'createdAt'])
+        && request.resource.data.reporterUid == me()
+        && request.resource.data.reportedUid is string
+        && request.resource.data.reportedUid.size() >= 1 && request.resource.data.reportedUid.size() <= 128
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 1 && request.resource.data.reason.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Everything else is closed.
+  }
+}

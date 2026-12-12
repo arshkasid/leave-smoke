@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "408234984820",
+    "project_id": "leave-smoke",
+    "storage_bucket": "leave-smoke.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:408234984820:android:551d2b2d268c299fd11821",
+        "android_client_info": {
+          "package_name": "com.leavesmoke.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRbmxBPNjWc8IAEvoRJgsNWdGKPyuduLI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

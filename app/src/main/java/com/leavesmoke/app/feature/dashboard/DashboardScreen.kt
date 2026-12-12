@@ -82,6 +82,7 @@ import com.leavesmoke.app.domain.formatDuration
 import com.leavesmoke.app.feature.achievements.AchievementEngine
 import com.leavesmoke.app.feature.achievements.achievementIcon
 import com.leavesmoke.app.ui.components.appViewModel
+import com.leavesmoke.app.buddy.BuddiesDashboardCard
 import com.leavesmoke.app.ui.nav.Routes
 import java.text.NumberFormat
 import java.time.Instant
@@ -141,6 +142,7 @@ fun DashboardScreen(onNavigate: (String) -> Unit) {
             StatsGrid(s)
             if (!s.beforeQuit) StreakCard(s)
             MilestoneCard(s) { onNavigate(Routes.MILESTONES) }
+            BuddiesDashboardCard { onNavigate(Routes.BUDDIES) }
             AchievementsRow(s) { onNavigate(Routes.ACHIEVEMENTS) }
             QuickActions(s, onNavigate)
             MoneyGoalCard(s)

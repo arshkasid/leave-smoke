@@ -16,6 +16,10 @@ object Routes {
     const val COACH = "coach"
     const val SETTINGS = "settings"
     const val RESOURCES = "resources"
+    const val BUDDIES = "buddies"
+    const val BUDDIES_JOIN = "buddies/join?code={code}"
+
+    fun buddiesJoin(code: String) = "buddies/join?code=$code"
 
     fun slip(cravingId: Long? = null) = "slip?cravingId=${cravingId ?: -1}"
 

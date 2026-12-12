@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.leavesmoke.app.buddy.BuddiesScreen
 import com.leavesmoke.app.coach.CoachScreen
 import com.leavesmoke.app.feature.achievements.AchievementsScreen
 import com.leavesmoke.app.feature.dashboard.DashboardScreen
@@ -133,6 +134,13 @@ fun AppNavHost(onboarded: Boolean, startRoute: String? = null, nav: NavHostContr
                 composable(Routes.COACH) { CoachScreen(onNavigate = navigate) }
                 composable(Routes.SETTINGS) { SettingsScreen(onBack = back, onNavigate = navigate) }
                 composable(Routes.RESOURCES) { ResourcesScreen(onBack = back) }
+                composable(Routes.BUDDIES) { BuddiesScreen(onBack = back, onNavigate = navigate) }
+                composable(
+                    Routes.BUDDIES_JOIN,
+                    arguments = listOf(navArgument("code") { type = NavType.StringType; defaultValue = "" }),
+                ) { e ->
+                    BuddiesScreen(onBack = back, onNavigate = navigate, joinCode = e.arguments?.getString("code").orEmpty())
+                }
             }
         }
     }
