@@ -7,7 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +47,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Filled.Home),
-    Tab(Routes.JOURNAL, "Journal", Icons.Filled.MenuBook),
+    Tab(Routes.JOURNAL, "Journal", Icons.AutoMirrored.Filled.MenuBook),
     Tab(Routes.SOS, "SOS", Icons.Filled.Bolt),
     Tab(Routes.INSIGHTS, "Insights", Icons.Filled.Insights),
     Tab(Routes.COACH, "Coach", Icons.Filled.AutoAwesome),

@@ -9,3 +9,5 @@ build/
 .cxx
 *.keystore
 !releases/
+keystore.properties
+*.jks
