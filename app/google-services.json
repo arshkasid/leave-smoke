@@ -12,7 +12,12 @@
           "package_name": "com.leavesmoke.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "408234984820-hcf5q46rj2kjbrpcfccbodbmdlq81obd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBRbmxBPNjWc8IAEvoRJgsNWdGKPyuduLI"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "408234984820-hcf5q46rj2kjbrpcfccbodbmdlq81obd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -3,7 +3,7 @@
 An Android app that helps people quit smoking and stay quit. Private by default: everything is stored
 encrypted on the phone, and the AI coach runs on the device.
 
-**Download:** [`releases/leave-smoke-v1.0.0.apk`](releases/leave-smoke-v1.0.0.apk) (Android 8.0+, arm64 / x86_64).
+**Download:** [`releases/leave-smoke-v1.0.1.apk`](releases/leave-smoke-v1.0.1.apk) (Android 8.0+, arm64 / x86_64).
 Enable "Install unknown apps" for your browser or file manager, then open the APK.
 
 ## Features
